@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelly's Creative Studio</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#eef1f5;
+ color:#17365D;
+ font-family:-apple-system,Arial,sans-serif;
+}
+header{
+ background:#102845;
+ padding:22px 5%;
+ color:white;
+ display:flex;
+ align-items:center;
+ gap:18px;
+}
+header strong{
+ font: bold 28px Georgia;
+ color:#e7c77b;
+}
+header span{
+ border-left:1px solid #ffffff55;
+ padding-left:18px;
+}
+main{
+ display:grid;
+ grid-template-columns:340px 1fr;
+ gap:30px;
+ max-width:1200px;
+ margin:auto;
+ padding:24px;
+}
+section{
+ background:white;
+ padding:22px;
+ border-radius:20px;
+ box-shadow:0 5px 25px #17365d09;
+}
+h2{margin-top:0;font-size:21px}
+label{
+ display:block;
+ font-size:13px;
+ font-weight:600;
+ margin-bottom:15px;
+}
+input,select,button{
+ width:100%;
+ padding:12px;
+ margin-top:6px;
+ border-radius:10px;
+ border:1px solid #d6dfe9;
+ font-size:16px;
+ background:white;
+ color:#17365D;
+}
+button{
+ cursor:pointer;
+ background:#17365D;
+ color:white;
+ border:none;
+ font-weight:600;
+}
+button:hover{opacity:.85}
+button:disabled{opacity:.4}
+.gold{
+ background:#B89A4B;
+ color:white;
+}
+.light{
+ background:#edf1f7;
+ color:#17365D;
+}
+.row{
+ display:flex;
+ gap:12px;
+}
+.row>*{flex:1;min-width:0}
+article{text-align:center;min-width:0}
+.preview{
+ position:sticky;
+ top:20px;
+}
+canvas{
+ width:100%;
+ max-height:70vh;
+ object-fit:contain;
+ touch-action:none;
+ cursor:move;
+ filter:drop-shadow(0 12px 16px #17365d20);
+}
+small,p{
+ font-size:13px;
+ color:#68798e;
+ line-height:1.5;
+}
+#saving{
+ color:#94731e;
+ font-weight:bold;
+ margin-bottom:16px;
+}
+#download{
+ padding:17px;
+ max-width:420px;
+}
+input[type=range]{
+ padding:0;
+ accent-color:#17365D;
+}
+hr{
+ border:0;
+ border-top:1px solid #e4e9ef;
+ margin:20px 0;
+}
+@media(max-width:750px){
+ main{
+ display:flex;
+ flex-direction:column;
+ padding:14px;
+ }
+ canvas{max-height:55vh}
+ .preview{position:static}
+}
+</style>
+</head>
+<body>
+
+<header>
+<strong>Kelly’s</strong>
+<span>Creative Studio</span>
+</header>
+
+<main>
+<section id="editor">
+
+<h2>Create advertisement</h2>
+
+<label>Design template
+<select id="theme">
+<option>Signature Navy</option>
+<option>Summer Collection</option>
+<option>Clearance Red</option>
+<option>Luxury Black</option>
+<option>Minimal White</option>
+<option>Sport Performance</option>
+</select>
+</label>
+
+<label>Advertisement format
+<select id="format">
+<option value="1350">Facebook & Instagram Portrait</option>
+<option value="1080">Instagram Square</option>
+<option value="1920">Facebook & Instagram Story</option>
+</select>
+</label>
+
+<hr>
+
+<label>Headline
+<input id="headline" value="HALF PRICE">
+</label>
+
+<label>Product name
+<input id="product" value="ASICS GEL-KAYANO 32">
+</label>
+
+<div class="row">
+<label>RRP ($)
+<input id="rrp" value="320" inputmode="decimal">
+</label>
+
+<label>Kelly's Price ($)
+<input id="price" value="160" inputmode="decimal">
+</label>
+</div>
+
+<div id="saving"></div>
+
+<label>Promotional terms
+<input id="terms" value="Selected styles only">
+</label>
+
+<label>Website
+<input id="website" value="kellysfootwearonline.com">
+</label>
+
+<hr>
+
+<label>Upload product photograph
+<input type="file" id="photo" accept="image/*">
+</label>
+
+<label>Product size
+<input type="range" id="zoom" min="20" max="180" value="100">
+</label>
+
+<button class="light" id="remove">
+Remove photograph
+</button>
+
+<hr>
+
+<button id="save" class="gold">Save design</button>
+
+<select id="saved">
+<option value="">Open saved design</option>
+</select>
+
+<button class="light" id="reset">Reset editor</button>
+
+<p id="status"></p>
+<small>Designs are saved on this device.</small>
+
+</section>
+
+<article>
+<div class="preview">
+
+<h2>Live preview</h2>
+
+<canvas id="canvas" width="1080" height="1350">
+</canvas>
+
+<p>Drag your product photograph to reposition it.</p>
+
+<button id="download">
+Download advertisement ↓
+</button>
+
+<p>High-resolution PNG • Check prices before publishing</p>
+
+</div>
+</article>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$("canvas");
+const ctx=canvas.getContext("2d");
+
+let image=null;
+let x=.5;
+let y=.46;
+let drag=null;
+let valid=true;
+
+const fields=[
+ "theme","format","headline","product",
+ "rrp","price","terms","website","zoom"
+];
+
+function getValues(){
+ return Object.fromEntries(
+ fields.map(id=>[id,$(id).value])
+ );
+}
+
+const original=getValues();
+
+const themes=[
+ ["#102C50","#FFFFFF","#EDCB80"],
+ ["#FFF8EB","#17365D","#995821"],
+ ["#B52721","#FFFFFF","#FFDE8D"],
+ ["#121212","#FFFFFF","#D9B96B"],
+ ["#FFFFFF","#17365D","#956C15"],
+ ["#102923","#FFFFFF","#BCF03C"]
+];
+
+function money(n){
+ return "$"+(n/100).toFixed(n%100?2:0);
+}
+
+function cents(s){
+ return /^\d{1,6}(\.\d{1,2})?$/.test(s)
+ ?Math.round(Number(s)*100):NaN;
+}
+
+function draw(){
+
+ const d=getValues();
+ const h=canvas.height=Number(d.format);
+ const w=1080;
+ const i=$("theme").selectedIndex;
+ const [bg,ink,gold]=themes[i];
+
+ const a=cents(d.rrp);
+ const b=cents(d.price);
+ const noPrice=!d.rrp&&!d.price;
+
+ valid=noPrice||(b>=0&&(!d.rrp||a>=b));
+
+ const discount=a>b
+ ?Math.floor((a-b)*100/a):0;
+
+ $("saving").textContent=
+ !valid?"Check your prices":
+ discount?"Save "+money(a-b)+" • "+discount+"% OFF":
+ noPrice?"Prices hidden":"Single price";
+
+ $("download").disabled=!valid;
+
+ function box(color,X,Y,W,H){
+ ctx.fillStyle=color;
+ ctx.fillRect(X,Y,W,H);
+ }
+
+ function text(str,Y,size,color=ink,font="Arial"){
+ ctx.fillStyle=color;
+ ctx.font="bold "+size+"px "+font;
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+ ctx.fillText(str,540,Y,970);
+ }
+
+ box(bg,0,0,w,h);
+
+ if(i===0||i===3){
+ ctx.strokeStyle=gold+"45";
+ ctx.lineWidth=2;
+ for(let radius of [400,435,470]){
+ ctx.beginPath();
+ ctx.arc(540,h*.45,radius,0,Math.PI*2);
+ ctx.stroke();
+ }
+ }
+
+ if(i===1){
+ box("#EFDCBC",0,h*.31,1080,h*.34);
+ }
+
+ if(i===2||i===5){
+ ctx.save();
+ ctx.translate(0,h*.36);
+ ctx.rotate(-.09);
+ box(i===2?"#861914":"#235240",-10,0,1300,h*.29);
+ ctx.restore();
+ }
+
+ if(i===4){
+ box("#F1F3F6",30,h*.30,1020,h*.35);
+ }
+
+ const unit=Math.min(h,1450);
+
+ text("Kelly’s FOOTWEAR",h*.07,46,gold,"Georgia");
+
+ text(d.headline,h*.17,unit*.095,ink,
+ i===1||i===3?"Georgia":"Arial");
+
+ text(d.product,h*.255,unit*.038);
+
+ if(image){
+ const scale=Math.min(
+ 940/image.width,
+ h*.33/image.height
+ )*Number(d.zoom)/100;
+
+ const W=image.width*scale;
+ const H=image.height*scale;
+
+ ctx.save();
+ ctx.beginPath();
+ ctx.rect(0,h*.29,1080,h*.36);
+ ctx.clip();
+
+ ctx.drawImage(
+ image,
+ x*1080-W/2,
+ y*h-H/2,
+ W,H
+ );
+
+ ctx.restore();
+ }else{
+ text(discount?discount+"%":"✦",
+ h*.45,unit*.23,gold);
+
+ if(discount){
+ text("O F F   R R P",h*.59,35);
+ }
+ }
+
+ if(valid&&!noPrice){
+
+ if(a>b){
+ const rrpText="RRP "+money(a);
+ const size=unit*.033;
+
+ text(rrpText,h*.68,size,
+ i===4||i===1?"#C0392B":ink);
+
+ const width=ctx.measureText(rrpText).width;
+
+ box(i===2?"#FFFFFF":"#E35345",
+ 540-width/2-5,h*.68,
+ width+10,4);
+ }
+
+ text("KELLY’S PRICE",h*.735,unit*.026,gold);
+
+ text(money(b),h*.805,unit*.108,gold);
+
+ }
+
+ text(d.terms,h*.885,31,ink);
+
+ box(gold,80,h*.919,920,2);
+
+ text(d.website,h*.955,33,gold);
+
+}
+
+$("editor").oninput=e=>{
+ if(
+ ["rrp","price"].includes(e.target.id)&&
+ $("headline").value==="HALF PRICE"
+ ){
+ $("headline").value="SPECIAL OFFER";
+ }
+ draw();
+};
+
+$("photo").onchange=async e=>{
+
+ const file=e.target.files[0];
+
+ if(!file)return;
+
+ const pic=new Image();
+ const url=URL.createObjectURL(file);
+
+ try{
+
+ pic.src=url;
+ await pic.decode();
+
+ const temp=document.createElement("canvas");
+
+ const scale=Math.min(
+ 1,2200/Math.max(pic.width,pic.height)
+ );
+
+ temp.width=pic.width*scale;
+ temp.height=pic.height*scale;
+
+ temp.getContext("2d").drawImage(
+ pic,0,0,temp.width,temp.height
+ );
+
+ pic.src=temp.toDataURL("image/png");
+
+ await pic.decode();
+
+ image=pic;
+ x=.5;
+ y=.46;
+
+ $("zoom").value=100;
+ $("status").textContent="Photograph added.";
+
+ draw();
+
+ }catch{
+ $("status").textContent="Try a PNG or JPEG photograph.";
+ }finally{
+ URL.revokeObjectURL(url);
+ }
+};
+
+canvas.onpointerdown=e=>{
+ if(!image)return;
+ drag=[e.clientX,e.clientY,x,y];
+ canvas.setPointerCapture(e.pointerId);
+};
+
+canvas.onpointermove=e=>{
+ if(!drag)return;
+
+ const scale=Math.min(
+ canvas.clientWidth/1080,
+ canvas.clientHeight/canvas.height
+ );
+
+ x=Math.max(0,Math.min(
+ 1,drag[2]+(e.clientX-drag[0])/1080/scale
+ ));
+
+ y=Math.max(.29,Math.min(
+ .65,drag[3]+(e.clientY-drag[1])/canvas.height/scale
+ ));
+
+ draw();
+};
+
+canvas.onpointerup=()=>drag=null;
+canvas.onpointercancel=()=>drag=null;
+canvas.onlostpointercapture=()=>drag=null;
+
+$("remove").onclick=()=>{
+ image=null;
+ $("photo").value="";
+ draw();
+};
+
+$("download").onclick=()=>{
+ if(!valid)return;
+
+ canvas.toBlob(blob=>{
+ if(!blob)return;
+
+ const link=document.createElement("a");
+
+ link.href=URL.createObjectURL(blob);
+ link.download="Kellys-Ad-1080x"+canvas.height+".png";
+
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+
+ setTimeout(
+ ()=>URL.revokeObjectURL(link.href),60000
+ );
+ },"image/png");
+};
+
+let db;
+
+const request=indexedDB.open("KellysCreativeStudio",1);
+
+request.onupgradeneeded=()=>{
+ request.result.createObjectStore(
+ "designs",{autoIncrement:true}
+ );
+};
+
+request.onsuccess=()=>{
+ db=request.result;
+ refreshDesigns();
+};
+
+request.onerror=()=>{
+ $("status").textContent="Local storage unavailable.";
+};
+
+function refreshDesigns(){
+ const select=$("saved");
+
+ select.length=1;
+
+ db.transaction("designs")
+ .objectStore("designs")
+ .openCursor(null,"prev")
+ .onsuccess=e=>{
+
+ const cursor=e.target.result;
+
+ if(cursor){
+ select.add(new Option(
+ "#"+cursor.key+" "+cursor.value.data.product,
+ cursor.key
+ ));
+
+ cursor.continue();
+ }
+
+ };
+}
+
+$("save").onclick=()=>{
+
+ if(!db){
+ $("status").textContent="Storage unavailable.";
+ return;
+ }
+
+ const tx=db.transaction("designs","readwrite");
+
+ tx.objectStore("designs").add({
+ data:getValues(),
+ src:image?image.src:null,
+ x:x,
+ y:y
+ });
+
+ tx.oncomplete=()=>{
+ $("status").textContent="Design saved successfully.";
+ refreshDesigns();
+ };
+
+ tx.onabort=()=>{
+ $("status").textContent="Unable to save design.";
+ };
+
+};
+
+async function loadDesign(design){
+
+ image=null;
+ $("photo").value="";
+
+ fields.forEach(id=>{
+ $(id).value=design.data[id];
+ });
+
+ x=design.x;
+ y=design.y;
+
+ if(design.src){
+ const pic=new Image();
+ pic.src=design.src;
+ await pic.decode();
+ image=pic;
+ }
+
+ draw();
+}
+
+$("saved").onchange=e=>{
+
+ if(!e.target.value||!db)return;
+
+ db.transaction("designs")
+ .objectStore("designs")
+ .get(Number(e.target.value))
+ .onsuccess=result=>{
+ loadDesign(result.target.result);
+ };
+
+};
+
+$("reset").onclick=()=>{
+
+ $("saved").value="";
+ $("status").textContent="";
+
+ loadDesign({
+ data:original,
+ src:null,
+ x:.5,
+ y:.46
+ });
+
+};
+
+draw();
+
+</script>
+</body>
+</html>
